@@ -1,0 +1,42 @@
+# PLinter default configuration: ESM-C + MoLFormer, dual cross-attention, weighted BCE.
+# Values follow the ESM-C research run (search_esmc.py, run 2025-07-20):
+# ROC-AUC 0.910 ± 0.006 over 5 random splits.
+
+data:
+  interactions: data/smile_protein_interaction.csv   # columns: smile_index, protein_index, label
+  smiles: data/smiles_only.csv                       # column: smiles (row i = smile_index i)
+  proteins: data/protein_sequences_complete.fasta    # record i = protein_index i
+
+model:
+  protein_model: esmc_300m                 # esmc_300m | esmc_600m
+  ligand_model: ibm/MoLFormer-XL-both-10pct
+  ligand_revision: 7b12d946c181a37f6012b9dc3b002275de070314   # Hub revision used in the research runs
+  hidden_dim: 256
+  hidden_dim_2: 128
+  num_heads: 8
+  attn_dropout: 0.2
+
+lora:
+  r: 12
+  alpha: 12
+  dropout: 0.1
+  protein_targets: [layernorm_qkv.1]       # ESM-C attention projections
+  ligand_targets: [query, key, value]      # MoLFormer attention projections
+
+training:
+  epochs: 30
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  pos_weight: 10.0            # positive-class weight in BCE (class imbalance)
+  patience: 10                # early-stopping patience (epochs)
+  early_stop_metric: HM       # HM | G-Mean
+  lambda_param: 0.5           # score = lambda * ROC-AUC + (1 - lambda) * HM(class accuracies)
+  mixed_precision: true
+  grad_accum_steps: 1
+
+evaluation:
+  split: random               # random: independent stratified splits | kfold: stratified k-fold
+  n_runs: 5
+  seed: 0
+  deterministic: true

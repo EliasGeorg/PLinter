@@ -1,0 +1,12 @@
+# TODO: pin to the versions of the training Docker image
+torch
+transformers
+peft
+esm
+biopython
+numpy
+pandas
+scikit-learn
+scipy
+tqdm
+pyyaml
